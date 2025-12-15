@@ -1,0 +1,143 @@
+<!DOCTYPE html><html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <title>Comfort Corner – Local Guide</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />  <!-- Leaflet CSS -->  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f7f7f7; }
+    header { background: #1f2933; color: white; padding: 16px; text-align: center; }
+    #map { height: 55vh; width: 100%; }
+    .list { padding: 16px; }
+    .place {
+      background: white;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      border-radius: 14px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      cursor: pointer;
+    }
+    .place:hover { background: #eef2f7; }
+    .category { font-size: 12px; color: #6b7280; }
+    .meta { font-size: 12px; margin-top: 4px; color: #374151; }
+    .badge {
+      display: inline-block;
+      background: #fde68a;
+      color: #92400e;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      margin-top: 6px;
+    }
+  </style></head>
+<body><header>
+  <h1>Comfort Corner</h1>
+  <p id="subtitle">Local Guide • Σε κοντινή απόσταση (300–700 μ.)</p>
+  <button onclick="toggleLanguage()" style="margin-top:8px;padding:6px 12px;border-radius:8px;border:none;cursor:pointer;">🌍 GR / EN</button>
+</header><div id="map"></div>
+<div class="list" id="placesList"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
+let currentLang = 'el';
+
+const translations = {
+  el: {
+    subtitle: 'Local Guide • Σε κοντινή απόσταση (300–700 μ.)',
+    advice: 'Σύσταση',
+    minutes: 'λεπτά με τα πόδια'
+  },
+  en: {
+    subtitle: 'Local Guide • Walking Distance (300–700 m)',
+    advice: 'Tip',
+    minutes: 'min walk'
+  }
+};
+
+// Comfort Corner coordinates
+const apartmentLat = 40.60625865384307;
+const apartmentLng = 22.968389373034466;
+
+const map = L.map('map').setView([apartmentLat, apartmentLng], 16);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
+
+// Custom home icon
+const homeIcon = L.icon({
+  iconUrl: 'https://cdn-icons-png.flaticon.com/512/69/69524.png',
+  iconSize: [42, 42],
+  iconAnchor: [21, 42],
+  popupAnchor: [0, -36]
+});
+
+L.marker([apartmentLat, apartmentLng], { icon: homeIcon })
+  .addTo(map)
+  .bindPopup('<strong>Comfort Corner</strong><br>Διστόμου 5, Χαριλάου');
+
+// Places
+const places = [
+  { name:{el:'Βλαστή – Παραδοσιακές πίτες',en:'Vlasti – Traditional Pies'}, category:{el:'Φαγητό',en:'Food'}, badge:'Local favorite', tip:{el:'Χειροποίητες πίτες, αγαπημένο των ντόπιων.',en:'Handmade pies, loved by locals.'}, lat:40.60709354542301,lng:22.9707926323156 },
+  { name:{el:'ΓΡΝ – Γυράδικο',en:'GRN – Souvlaki'}, category:{el:'Γυράδικο',en:'Souvlaki'}, badge:'Best value', tip:{el:'Κλασικό street food.',en:'Classic Greek street food.'}, lat:40.60614258272279,lng:22.97141758699887 },
+  { name:{el:'Prassas',en:'Prassas'}, category:{el:'Γυράδικο',en:'Souvlaki'}, badge:'Quick bite', tip:{el:'Γρήγορη και χορταστική επιλογή.',en:'Quick and filling choice.'}, lat:40.60825753721426,lng:22.965279267699618 },
+  { name:{el:'Γιώτης',en:'Giotis'}, category:{el:'Γυράδικο',en:'Souvlaki'}, badge:'Local classic', tip:{el:'Παραδοσιακό ελληνικό street food.',en:'Traditional Greek street food.'}, lat:40.609247158448184,lng:22.970716105347478 },
+  { name:{el:'Menu με… νου',en:'Menu me… nou'}, category:{el:'Εστιατόριο',en:'Restaurant'}, badge:'Recommended', tip:{el:'Νόστιμο και προσεγμένο φαγητό.',en:'Tasty, well-prepared dishes.'}, lat:40.60818830390595,lng:22.966537223704485 },
+  { name:{el:'Pizza Plain',en:'Pizza Plain'}, category:{el:'Pizza',en:'Pizza'}, badge:'Comfort food', tip:{el:'Καλή επιλογή για πίτσα.',en:'Good option for pizza.'}, lat:40.60158913094643,lng:22.97013245672411 },
+  { name:{el:'Lidl',en:'Lidl'}, category:{el:'Σούπερ Μάρκετ',en:'Supermarket'}, badge:'Groceries', tip:{el:'Μεγάλο supermarket.',en:'Large supermarket.'}, lat:40.60665569115847,lng:22.96735636895652 },
+  { name:{el:'Γαλαξίας',en:'Galaxias'}, category:{el:'Σούπερ Μάρκετ',en:'Supermarket'}, badge:'Nearby', tip:{el:'Καθημερινά ψώνια.',en:'Everyday groceries.'}, lat:40.606583131837084,lng:22.967944786809767 },
+  { name:{el:'Today',en:'Today'}, category:{el:'Mini Market',en:'Mini Market'}, badge:'Quick stop', tip:{el:'Γρήγορες αγορές.',en:'Quick purchases.'}, lat:40.60781362828715,lng:22.966236816300334 },
+  { name:{el:'Yes (24ωρο)',en:'Yes (24/7)'}, category:{el:'Mini Market',en:'Mini Market'}, badge:'Late night', tip:{el:'Ανοιχτό 24/7.',en:'Open 24/7.'}, lat:40.60808038125287,lng:22.965276585490653 },
+  { name:{el:'4All',en:'4All'}, category:{el:'Mini Market',en:'Mini Market'}, badge:'Essentials', tip:{el:'Μικρό κατάστημα ειδών.',en:'Small convenience store.'}, lat:40.606965257884205,lng:22.97057805559836 }
+];
+
+function distanceMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371e3;
+  const φ1 = lat1 * Math.PI/180;
+  const φ2 = lat2 * Math.PI/180;
+  const Δφ = (lat2-lat1) * Math.PI/180;
+  const Δλ = (lon2-lon1) * Math.PI/180;
+  const a = Math.sin(Δφ/2)*Math.sin(Δφ/2) + Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)*Math.sin(Δλ/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return Math.round(R * c);
+}
+
+function walkingTime(meters) {
+  return Math.round(meters / 80); // ~5 km/h
+}
+
+function renderPlaces() {
+  document.getElementById('subtitle').innerText = translations[currentLang].subtitle;
+  const list = document.getElementById('placesList');
+  list.innerHTML = '';
+
+  places.forEach(place => {
+    const meters = distanceMeters(apartmentLat, apartmentLng, place.lat, place.lng);
+    const minutes = walkingTime(meters);
+
+    const div = document.createElement('div');
+    div.className = 'place';
+    div.onclick = () => openMaps(place.lat, place.lng, place.name[currentLang]);
+
+    div.innerHTML = `
+      <strong>${place.name[currentLang]}</strong><br>
+      <span class="category">${place.category[currentLang]}</span>
+      <div class="meta">${meters} m • ${minutes} ${translations[currentLang].minutes}</div>
+      <div class="badge">${place.badge}</div>
+      <div><em>${translations[currentLang].advice}: ${place.tip[currentLang]}</em></div>
+    `;
+
+    list.appendChild(div);
+
+    L.marker([place.lat, place.lng])
+      .addTo(map)
+      .bindPopup(`<strong>${place.name[currentLang]}</strong><br>${meters} m • ${minutes} min`);
+  });
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === 'el' ? 'en' : 'el';
+  renderPlaces();
+}
+
+// Opens Google Maps place page (search-based)
+function openMaps(lat, lng, name) {
+  const query = encodeURIComponent(name);
+  window.open(`https://www.google.com/maps/search/?api=1&query=${query}&query_place_id=${lat},${lng}`, '_blank');
+}
+
+renderPlaces();
+</script></body>
+</html>
